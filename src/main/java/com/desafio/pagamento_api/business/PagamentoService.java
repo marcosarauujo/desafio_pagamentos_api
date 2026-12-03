@@ -96,6 +96,20 @@ public class PagamentoService {
         }
     }
 
+    public PagamentoResponseDTO cancelarPagamento(Long id) {
+        PagamentoEntity entity = pagamentoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento não encontrado com id: " + id));
+        if (entity.getStatus() != StatusPagamentoEnum.PENDENTE) {
+            throw new NegocioException("Apenas pagamentos pendentes podem ser cancelados.");
+        }
+        try {
+            juntosSeFazClient.cancelarPagamento("Bearer " + gatewayToken, entity.getGatewayPagamentoId());
+            entity.setStatus(StatusPagamentoEnum.CANCELADO);
+            return pagamentoMapper.toResponseDTO(pagamentoRepository.save(entity));
+        } catch (Exception e) {
+            throw new IntegracaoGatewayException("Falha ao cancelar pagamento no gateway: " + e.getMessage());
+        }
+    }
 
 }
 
