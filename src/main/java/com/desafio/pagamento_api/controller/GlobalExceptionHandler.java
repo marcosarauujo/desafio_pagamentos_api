@@ -3,6 +3,7 @@ package com.desafio.pagamento_api.controller;
 import com.desafio.pagamento_api.infrastructure.exceptions.IntegracaoGatewayException;
 import com.desafio.pagamento_api.infrastructure.exceptions.NegocioException;
 import com.desafio.pagamento_api.infrastructure.exceptions.RecursoNaoEncontradoException;
+import com.desafio.pagamento_api.infrastructure.exceptions.UnauthorizedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -29,6 +30,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IntegracaoGatewayException.class)
     public ResponseEntity<Map<String, Object>> handleGateway(IntegracaoGatewayException ex) {
+        return buildResponse(HttpStatus.BAD_GATEWAY, "Erro na integração com o gateway", ex.getMessage());
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<Map<String, Object>> handleGateway(UnauthorizedException ex) {
         return buildResponse(HttpStatus.BAD_GATEWAY, "Erro na integração com o gateway", ex.getMessage());
     }
 
