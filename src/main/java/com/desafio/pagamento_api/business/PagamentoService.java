@@ -1,0 +1,71 @@
+package com.desafio.pagamento_api.business;
+
+import com.desafio.pagamento_api.business.dto.in.GatewayPagamentoRequestDTO;
+import com.desafio.pagamento_api.business.dto.in.PagamentoRequestDTO;
+import com.desafio.pagamento_api.business.dto.out.GatewayPagamentoResponseDTO;
+import com.desafio.pagamento_api.business.dto.out.PagamentoResponseDTO;
+import com.desafio.pagamento_api.business.mapper.PagamentoMapper;
+import com.desafio.pagamento_api.infrastructure.client.JuntosSeFazClient;
+import com.desafio.pagamento_api.infrastructure.entity.PagamentoEntity;
+import com.desafio.pagamento_api.infrastructure.enums.StatusPagamentoEnum;
+import com.desafio.pagamento_api.infrastructure.exceptions.IntegracaoGatewayException;
+import com.desafio.pagamento_api.infrastructure.exceptions.NegocioException;
+import com.desafio.pagamento_api.infrastructure.exceptions.RecursoNaoEncontradoException;
+import com.desafio.pagamento_api.infrastructure.repository.PagamentoRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class PagamentoService {
+
+    private final PagamentoRepository pagamentoRepository;
+    private final PagamentoMapper pagamentoMapper;
+    private final JuntosSeFazClient juntosSeFazClient;
+
+    @Value("${gateway.juntosefaz.token}")
+    private String gatewayToken;
+
+    public PagamentoResponseDTO criarPagamento(PagamentoRequestDTO dto) {
+        PagamentoEntity entity = pagamentoMapper.toEntity(dto);
+        entity.setStatus(StatusPagamentoEnum.PENDENTE);
+        entity = pagamentoRepository.save(entity);
+
+        GatewayPagamentoRequestDTO gatewayRequest = GatewayPagamentoRequestDTO.builder()
+                .amount(entity.getValor())
+                .currency("BRL")
+                .description(entity.getQuantidade() + "x " + entity.getNomeProduto())
+                .email(entity.getEmailCliente())
+                .reference("PAGAMENTO-" + entity.getId())
+                .method(entity.getMetodoPagamento().name().toLowerCase())
+                .build();
+
+        try {
+            GatewayPagamentoResponseDTO response = juntosSeFazClient.criarPagamento(
+                    "Bearer " + gatewayToken, gatewayRequest);
+            entity.setGatewayPagamentoId(response.getId());
+            entity.setPixCode(response.getPixCode());
+            entity.setStatus(converterStatus(response.getStatus()));
+            entity = pagamentoRepository.save(entity);
+            return pagamentoMapper.toResponseDTO(entity);
+        } catch (Exception e) {
+            entity.setStatus(StatusPagamentoEnum.ERRO);
+            pagamentoRepository.save(entity);
+            throw new IntegracaoGatewayException("Falha ao processar pagamento no gateway: " + e.getMessage());
+        }
+    }
+
+    private StatusPagamentoEnum converterStatus(String statusGateway) {
+        if ("approved".equalsIgnoreCase(statusGateway)) return StatusPagamentoEnum.APROVADO;
+        if ("declined".equalsIgnoreCase(statusGateway) || "failed".equalsIgnoreCase(statusGateway)) {
+            return StatusPagamentoEnum.RECUSADO;
+        }
+        return StatusPagamentoEnum.PENDENTE;
+    }
+
+
+}
+
