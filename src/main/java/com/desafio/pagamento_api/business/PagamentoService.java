@@ -66,6 +66,19 @@ public class PagamentoService {
         return StatusPagamentoEnum.PENDENTE;
     }
 
+    public PagamentoResponseDTO buscarPorId(Long id) {
+        return pagamentoRepository.findById(id)
+                .map(pagamentoMapper::toResponseDTO)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento não encontrado com id: " + id));
+    }
+
+    public List<PagamentoResponseDTO> listarPagamentos(StatusPagamentoEnum status) {
+        List<PagamentoEntity> lista = (status != null)
+                ? pagamentoRepository.findByStatus(status)
+                : pagamentoRepository.findAll();
+        return pagamentoMapper.toResponseDTOList(lista);
+    }
+
 
 }
 
