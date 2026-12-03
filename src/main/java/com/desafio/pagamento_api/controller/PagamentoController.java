@@ -33,4 +33,9 @@ public class PagamentoController {
         return ResponseEntity.ok(pagamentoService.listarPagamentos(status));
     }
 
+    @PostMapping("/{id}/aprovar")
+    public ResponseEntity<PagamentoResponseDTO> aprovarPagamento(@PathVariable Long id) {
+        return ResponseEntity.ok(pagamentoService.aprovarPagamento(id));
+    }
+
 }
