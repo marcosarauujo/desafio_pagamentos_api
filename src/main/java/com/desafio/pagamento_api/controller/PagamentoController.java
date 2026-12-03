@@ -23,6 +23,14 @@ public class PagamentoController {
     public ResponseEntity<PagamentoResponseDTO> criarPagamento(@RequestBody @Valid PagamentoRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(pagamentoService.criarPagamento(dto));
     }
-
+    @GetMapping("/{id}")
+    public ResponseEntity<PagamentoResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(pagamentoService.buscarPorId(id));
+    }
+    @GetMapping
+    public ResponseEntity<List<PagamentoResponseDTO>> listarPagamentos(
+            @RequestParam(required = false) StatusPagamentoEnum status) {
+        return ResponseEntity.ok(pagamentoService.listarPagamentos(status));
+    }
 
 }
