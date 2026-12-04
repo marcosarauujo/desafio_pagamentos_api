@@ -13,6 +13,7 @@ import com.desafio.pagamento_api.infrastructure.exceptions.NegocioException;
 import com.desafio.pagamento_api.infrastructure.exceptions.RecursoNaoEncontradoException;
 import com.desafio.pagamento_api.infrastructure.repository.PagamentoRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PagamentoService {
 
     private final PagamentoRepository pagamentoRepository;
@@ -30,6 +32,9 @@ public class PagamentoService {
     private String gatewayToken;
 
     public PagamentoResponseDTO criarPagamento(PagamentoRequestDTO dto) {
+        log.info("Iniciando criação de pagamento. produto={}, valor={}, metodo={}",
+                dto.getNomeProduto(), dto.getValor(), dto.getMetodoPagamento());
+
         PagamentoEntity entity = pagamentoMapper.toEntity(dto);
         entity.setStatus(StatusPagamentoEnum.PENDENTE);
         entity = pagamentoRepository.save(entity);
@@ -50,8 +55,14 @@ public class PagamentoService {
             entity.setPixCode(response.getPixCode());
             entity.setStatus(converterStatus(response.getStatus()));
             entity = pagamentoRepository.save(entity);
+
+            log.info("Pagamento processado no gateway. id={}, gatewayId={}, status={}",
+                    entity.getId(), entity.getGatewayPagamentoId(), entity.getStatus());
+
             return pagamentoMapper.toResponseDTO(entity);
         } catch (Exception e) {
+            log.error("Falha ao processar pagamento id={} no gateway: {}", entity.getId(), e.getMessage());
+
             entity.setStatus(StatusPagamentoEnum.ERRO);
             pagamentoRepository.save(entity);
             throw new IntegracaoGatewayException("Falha ao processar pagamento no gateway: " + e.getMessage());
@@ -73,6 +84,8 @@ public class PagamentoService {
     }
 
     public List<PagamentoResponseDTO> listarPagamentos(StatusPagamentoEnum status) {
+        log.info("Listando pagamentos. filtroStatus={}", status);
+
         List<PagamentoEntity> lista = (status != null)
                 ? pagamentoRepository.findByStatus(status)
                 : pagamentoRepository.findAll();
@@ -90,8 +103,10 @@ public class PagamentoService {
         try {
             juntosSeFazClient.aprovarPagamento("Bearer " + gatewayToken, entity.getGatewayPagamentoId());
             entity.setStatus(StatusPagamentoEnum.APROVADO);
+            log.info("Pagamento id={} aprovado com sucesso", id);
             return pagamentoMapper.toResponseDTO(pagamentoRepository.save(entity));
         } catch (Exception e) {
+            log.error("Erro ao aprovar pagamento id={} no gateway: {}", id, e.getMessage());
             throw new IntegracaoGatewayException("Falha ao aprovar pagamento no gateway: " + e.getMessage());
         }
     }
@@ -105,8 +120,10 @@ public class PagamentoService {
         try {
             juntosSeFazClient.cancelarPagamento("Bearer " + gatewayToken, entity.getGatewayPagamentoId());
             entity.setStatus(StatusPagamentoEnum.CANCELADO);
+            log.info("Pagamento id={} cancelado com sucesso", id);
             return pagamentoMapper.toResponseDTO(pagamentoRepository.save(entity));
         } catch (Exception e) {
+            log.error("Erro ao cancelar pagamento id={} no gateway: {}", id, e.getMessage());
             throw new IntegracaoGatewayException("Falha ao cancelar pagamento no gateway: " + e.getMessage());
         }
     }
