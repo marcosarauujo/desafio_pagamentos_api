@@ -4,6 +4,7 @@ import com.desafio.pagamento_api.infrastructure.exceptions.IntegracaoGatewayExce
 import com.desafio.pagamento_api.infrastructure.exceptions.NegocioException;
 import com.desafio.pagamento_api.infrastructure.exceptions.RecursoNaoEncontradoException;
 import com.desafio.pagamento_api.infrastructure.exceptions.UnauthorizedException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -16,26 +17,31 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(NegocioException.class)
     public ResponseEntity<Map<String, Object>> handleNegocio(NegocioException ex) {
+        log.warn("Regra de negócio violada: {}", ex.getMessage());
         return buildResponse(HttpStatus.BAD_REQUEST, "Regra de negócio violada", ex.getMessage());
     }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(RecursoNaoEncontradoException ex) {
+        log.warn("Recurso não encontrado: {}", ex.getMessage());
         return buildResponse(HttpStatus.NOT_FOUND, "Recurso não encontrado", ex.getMessage());
     }
 
     @ExceptionHandler(IntegracaoGatewayException.class)
     public ResponseEntity<Map<String, Object>> handleGateway(IntegracaoGatewayException ex) {
+        log.error("Erro na integração com o gateway: {}", ex.getMessage());
         return buildResponse(HttpStatus.BAD_GATEWAY, "Erro na integração com o gateway", ex.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Map<String, Object>> handleGateway(UnauthorizedException ex) {
-        return buildResponse(HttpStatus.BAD_GATEWAY, "Erro na integração com o gateway", ex.getMessage());
+        log.warn("Acesso não autorizado: {}", ex.getMessage());
+        return buildResponse(HttpStatus.UNAUTHORIZED, "Erro na integração com o gateway", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
