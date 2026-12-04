@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pagamento_postgres
+    environment:
+      POSTGRES_DB: ecommerce_pagamentos
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
+    ports:
+      - "5432:5432"
+
+  api:
+    build: .
+    container_name: pagamento_api
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ecommerce_pagamentos
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-https://www.juntosefaz.com.br/gateway/api/v1}
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN}
+
