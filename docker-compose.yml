@@ -22,3 +22,4 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-1234}
       GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-https://www.juntosefaz.com.br/gateway/api/v1}
       GATEWAY_TOKEN: ${GATEWAY_TOKEN}
+
