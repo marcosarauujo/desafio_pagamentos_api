@@ -1,6 +1,7 @@
 package com.desafio.pagamento_api.business;
 
 
+import com.desafio.pagamento_api.business.dto.in.LoginRequestDTO;
 import com.desafio.pagamento_api.business.dto.in.UsuarioRequestDTO;
 import com.desafio.pagamento_api.business.dto.out.UsuarioResponseDTO;
 import com.desafio.pagamento_api.business.mapper.UsuarioMapper;
@@ -36,7 +37,7 @@ public class UsuarioService {
                 )
         );
     }
-    public String login(UsuarioRequestDTO dto) {
+    public String login(LoginRequestDTO dto) {
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getSenha())
