@@ -12,6 +12,7 @@ import lombok.*;
 @EqualsAndHashCode
 public class UsuarioRequestDTO {
 
+    private String nome;
     @NotBlank(message = "O e-mail é obrigatório")
     @Email(message = "Formato de e-mail inválido")
     private String email;
